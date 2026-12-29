@@ -129,6 +129,9 @@
   let embers = [];
   let windLines = [];
   let firstHarvestDone = false;
+  let invalidCueTimer = 0;
+  let invalidCuePos = { x: W * 0.5, y: H * 0.5 };
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const pointer = { x: W * 0.5, y: H * 0.5, active: false };
 
   function toCanvasCoords(clientX, clientY) {
@@ -267,6 +270,7 @@
 
     if (mode !== "playing") return;
     runElapsed += dt;
+    if (invalidCueTimer > 0) invalidCueTimer = Math.max(0, invalidCueTimer - dt);
 
     // Input
     const left = keys.has("ArrowLeft") || keys.has("KeyA");
@@ -800,6 +804,23 @@
     }
   }
 
+  function drawInvalidCue() {
+    if (invalidCueTimer <= 0) return;
+    const alpha = Math.min(1, invalidCueTimer / 0.25);
+    const offset = reducedMotion ? 0 : Math.sin(invalidCueTimer * 60) * 4;
+    ctx.save();
+    ctx.strokeStyle = `rgba(200, 75, 40, ${alpha.toFixed(2)})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(invalidCuePos.x + offset, invalidCuePos.y, 16, 0, Math.PI * 2);
+    ctx.moveTo(invalidCuePos.x + offset - 6, invalidCuePos.y - 6);
+    ctx.lineTo(invalidCuePos.x + offset + 6, invalidCuePos.y + 6);
+    ctx.moveTo(invalidCuePos.x + offset + 6, invalidCuePos.y - 6);
+    ctx.lineTo(invalidCuePos.x + offset - 6, invalidCuePos.y + 6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function render() {
     drawBackground();
     drawPlatforms();
@@ -810,6 +831,7 @@
     drawEmbers();
     if (level.stormActive) drawStorm();
     drawFirstHint();
+    drawInvalidCue();
     drawPointerReticle();
   }
 
@@ -891,6 +913,8 @@
       return true;
     }
 
+    invalidCuePos = targetPoint ? { x: targetPoint.x, y: targetPoint.y } : { x: px, y: py };
+    invalidCueTimer = 0.25;
     return false;
   }
 
