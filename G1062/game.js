@@ -147,8 +147,8 @@
       spawn: { ...src.spawn },
       exit: { ...src.exit },
       platforms: src.platforms.map((p) => ({ ...p })),
-      rigs: src.rigs.map((r) => ({ ...r, state: "idle" })),
-      doors: src.doors.map((d) => ({ ...d, state: "idle" })),
+      rigs: src.rigs.map((r) => ({ ...r, tempDiff: 1.0, state: "idle" })),
+      doors: src.doors.map((d) => ({ ...d, spent: false, state: "idle" })),
       storm: { ...src.storm, baseSpeed: src.storm.speed },
     };
   }
@@ -336,8 +336,11 @@
         rig.state = "idle";
       }
 
+      // Integrate energy from the temperature difference across the rig
+      rig.tempDiff = rig.charge / 100;
       if (dist < 64 && rig.charge > 0 && player.thermal < player.maxThermal) {
-        const rate = boostHarvest ? 68 : 42;
+        const baseRate = boostHarvest ? 68 : 42;
+        const rate = baseRate * (0.35 + 0.65 * rig.tempDiff);
         const delta = Math.min(rate * dt, rig.charge, player.maxThermal - player.thermal);
         rig.charge -= delta;
         player.thermal += delta;
@@ -354,29 +357,24 @@
       }
     }
 
-    // Power auxiliary door relays from cooling embers
+    // Power auxiliary door relays from cooling embers (spend charge once per door)
     for (const door of level.doors) {
-      if (door.open) {
+      if (door.open || door.spent) {
         door.state = "completed";
         continue;
       }
       const dist = Math.hypot(px - door.relayX, py - (door.relayY - 18));
       const ptrHover = pointer.active && Math.hypot(pointer.x - door.relayX, pointer.y - (door.relayY - 18)) < 36;
       door.state = (dist < 56 || ptrHover) ? "selected" : "idle";
-      if (dist < 56 && player.thermal > 0) {
-        const transfer = Math.min(54 * dt, player.thermal, door.required - door.progress);
-        player.thermal -= transfer;
-        door.progress += transfer;
-        if (Math.random() < 0.5) {
-          spawnEmber(px, py, (door.relayX - px) * 2, (door.relayY - 18 - py) * 2, "#2a8c98");
-        }
-        if (door.progress >= door.required) {
-          door.open = true;
-          door.state = "completed";
-          for (let i = 0; i < 12; i++) {
-            const ang = (i / 12) * Math.PI * 2;
-            spawnEmber(door.relayX, door.relayY - 18, Math.cos(ang) * 90, Math.sin(ang) * 90, "#e0b254");
-          }
+      if (dist < 56 && player.thermal >= door.required) {
+        player.thermal -= door.required;
+        door.progress = door.required;
+        door.spent = true;
+        door.open = true;
+        door.state = "completed";
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2;
+          spawnEmber(door.relayX, door.relayY - 18, Math.cos(ang) * 90, Math.sin(ang) * 90, "#e0b254");
         }
       }
     }
