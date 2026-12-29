@@ -155,7 +155,7 @@
       platforms: src.platforms.map((p) => ({ ...p })),
       rigs: src.rigs.map((r) => ({ ...r, tempDiff: 1.0, state: "idle" })),
       doors: src.doors.map((d) => ({ ...d, spent: false, state: "idle" })),
-      storm: { ...src.storm, baseSpeed: src.storm.speed },
+      storm: { ...src.storm, baseSpeed: src.storm.speed, phase: "warning", phaseTimer: 2.0 },
     };
   }
 
@@ -410,24 +410,40 @@
       player.thermal = Math.max(0, player.thermal - level.constraints.emberCoolRate * dt);
     }
 
-    // Shifting declination storm (inactive on the guided starter stage)
+    // Shifting declination storm with warning -> active -> recovery phases
     if (level.stormActive) {
       stormTimer -= dt;
-      level.storm.x += level.storm.dir * level.storm.speed * dt;
-      if (level.storm.dir > 0 && level.storm.x > W - 160) {
-        level.storm.x = W - 160;
-        level.storm.dir = -1;
-      } else if (level.storm.dir < 0 && level.storm.x < 160) {
-        level.storm.x = 160;
-        level.storm.dir = 1;
+      level.storm.phaseTimer -= dt;
+      if (level.storm.phaseTimer <= 0) {
+        if (level.storm.phase === "warning") {
+          level.storm.phase = "active";
+          level.storm.phaseTimer = 3.5;
+        } else if (level.storm.phase === "active") {
+          level.storm.phase = "recovery";
+          level.storm.phaseTimer = 2.5;
+        } else {
+          level.storm.phase = "warning";
+          level.storm.phaseTimer = 2.0;
+        }
       }
 
-      // Check storm hazard band
-      const stormHalf = 28;
-      if (Math.abs(px - level.storm.x) < stormHalf) {
-        player.vx += level.storm.dir * 420 * dt;
-        const drain = level.constraints ? level.constraints.stormDrainRate : 16;
-        player.thermal = Math.max(0, player.thermal - drain * dt);
+      if (level.storm.phase === "active") {
+        level.storm.x += level.storm.dir * level.storm.speed * dt;
+        if (level.storm.dir > 0 && level.storm.x > W - 160) {
+          level.storm.x = W - 160;
+          level.storm.dir = -1;
+        } else if (level.storm.dir < 0 && level.storm.x < 160) {
+          level.storm.x = 160;
+          level.storm.dir = 1;
+        }
+
+        // Check storm hazard band only during active interval
+        const stormHalf = 28;
+        if (Math.abs(px - level.storm.x) < stormHalf) {
+          player.vx += level.storm.dir * 420 * dt;
+          const drain = level.constraints ? level.constraints.stormDrainRate : 16;
+          player.thermal = Math.max(0, player.thermal - drain * dt);
+        }
       }
 
       if (stormTimer <= 0) {
@@ -686,16 +702,30 @@
       ctx.stroke();
     }
 
-    // Declination storm front band
+    // Declination storm front band (warning / active / recovery)
     const sx = level.storm.x;
+    const phase = level.storm.phase || "active";
     const grad = ctx.createLinearGradient(sx - 34, 0, sx + 34, 0);
-    grad.addColorStop(0, "rgba(200, 75, 40, 0)");
-    grad.addColorStop(0.5, "rgba(200, 75, 40, 0.36)");
-    grad.addColorStop(1, "rgba(200, 75, 40, 0)");
+    if (phase === "warning") {
+      const pulse = 0.16 + 0.12 * Math.sin(elapsed * 12);
+      grad.addColorStop(0, "rgba(224, 178, 84, 0)");
+      grad.addColorStop(0.5, `rgba(224, 178, 84, ${pulse.toFixed(2)})`);
+      grad.addColorStop(1, "rgba(224, 178, 84, 0)");
+      ctx.strokeStyle = "rgba(196, 139, 44, 0.85)";
+    } else if (phase === "recovery") {
+      grad.addColorStop(0, "rgba(78, 154, 168, 0)");
+      grad.addColorStop(0.5, "rgba(78, 154, 168, 0.14)");
+      grad.addColorStop(1, "rgba(78, 154, 168, 0)");
+      ctx.strokeStyle = "rgba(36, 106, 115, 0.45)";
+    } else {
+      grad.addColorStop(0, "rgba(200, 75, 40, 0)");
+      grad.addColorStop(0.5, "rgba(200, 75, 40, 0.36)");
+      grad.addColorStop(1, "rgba(200, 75, 40, 0)");
+      ctx.strokeStyle = "rgba(160, 48, 22, 0.8)";
+    }
     ctx.fillStyle = grad;
     ctx.fillRect(sx - 34, 0, 68, H);
 
-    ctx.strokeStyle = "rgba(160, 48, 22, 0.75)";
     ctx.lineWidth = 2;
     ctx.setLineDash([8, 6]);
     ctx.beginPath();
