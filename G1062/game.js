@@ -53,9 +53,15 @@
     {
       numeral: "II / III",
       name: "Boreal Rhumbline",
-      stormTime: 40,
+      stormTime: 44,
       stormActive: true,
-      constraints: { stormDrainRate: 18, emberCoolRate: 2.2 },
+      constraints: {
+        stormDrainRate: 18,
+        emberCoolRate: 2.0,
+        stormWarning: 2.2,
+        stormActiveDur: 3.2,
+        stormRecovery: 2.8,
+      },
       spawn: { x: 72, y: 420 },
       exit: { x: 884, y: 120, r: 22 },
       platforms: [
@@ -155,7 +161,12 @@
       platforms: src.platforms.map((p) => ({ ...p })),
       rigs: src.rigs.map((r) => ({ ...r, tempDiff: 1.0, state: "idle" })),
       doors: src.doors.map((d) => ({ ...d, spent: false, state: "idle" })),
-      storm: { ...src.storm, baseSpeed: src.storm.speed, phase: "warning", phaseTimer: 2.0 },
+      storm: {
+        ...src.storm,
+        baseSpeed: src.storm.speed,
+        phase: "warning",
+        phaseTimer: src.constraints?.stormWarning ?? 2.0,
+      },
     };
   }
 
@@ -417,13 +428,13 @@
       if (level.storm.phaseTimer <= 0) {
         if (level.storm.phase === "warning") {
           level.storm.phase = "active";
-          level.storm.phaseTimer = 3.5;
+          level.storm.phaseTimer = level.constraints?.stormActiveDur ?? 3.5;
         } else if (level.storm.phase === "active") {
           level.storm.phase = "recovery";
-          level.storm.phaseTimer = 2.5;
+          level.storm.phaseTimer = level.constraints?.stormRecovery ?? 2.5;
         } else {
           level.storm.phase = "warning";
-          level.storm.phaseTimer = 2.0;
+          level.storm.phaseTimer = level.constraints?.stormWarning ?? 2.0;
         }
       }
 
