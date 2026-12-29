@@ -14,6 +14,7 @@
   const hudThermalBar = document.getElementById("hudThermalBar");
   const hudThermal = document.getElementById("hudThermal");
   const hudDoors = document.getElementById("hudDoors");
+  const hudTimeLabel = document.getElementById("hudTimeLabel");
   const hudStorm = document.getElementById("hudStorm");
 
   const W = 960;
@@ -110,6 +111,7 @@
   let chartIndex = 0;
   let frictionMode = "high"; // high | zero
   let stormTimer = 36;
+  let runElapsed = 0;
   let elapsed = 0;
   let lastTs = 0;
 
@@ -172,6 +174,7 @@
     embers = [];
     firstHarvestDone = idx > 0;
     stormTimer = level.stormTime;
+    if (idx === 0) runElapsed = 0;
     frictionMode = "high";
     syncFrictionUI();
     updateHud();
@@ -223,7 +226,13 @@
     hudThermalBar.style.width = `${pct}%`;
     const openCount = level.doors.filter((d) => d.open).length;
     hudDoors.textContent = `${openCount} / ${level.doors.length}`;
-    hudStorm.textContent = level.stormActive ? `${Math.max(0, Math.ceil(stormTimer))}s` : "CALM";
+    if (level.stormActive) {
+      hudTimeLabel.textContent = "STORM";
+      hudStorm.textContent = `${Math.max(0, Math.ceil(stormTimer))}s`;
+    } else {
+      hudTimeLabel.textContent = "TIME";
+      hudStorm.textContent = `${runElapsed.toFixed(1)}s`;
+    }
   }
 
   function rectOverlap(a, b) {
@@ -240,6 +249,7 @@
     }
 
     if (mode !== "playing") return;
+    runElapsed += dt;
 
     // Input
     const left = keys.has("ArrowLeft") || keys.has("KeyA");
