@@ -71,6 +71,47 @@ export function createLevels() {
         { x: 1560, y: 340, w: 200, h: 240, forceX: 190, damage: 15, cycle: 4.2, phase: 1.5 }
       ],
       exit: { x: 2150, y: 430 }
+    },
+    {
+      name: 'Chart III: Declination Spire',
+      worldWidth: 2550,
+      worldHeight: 900,
+      spawn: { x: 80, y: 620 },
+      platforms: [
+        { x: 0, y: 700, w: 380, h: 200, type: 'high_friction' },
+        { x: 430, y: 630, w: 260, h: 30, type: 'zero_friction' },
+        { x: 740, y: 550, w: 240, h: 30, type: 'high_friction' },
+        { x: 1030, y: 480, w: 260, h: 30, type: 'zero_friction' },
+        { x: 1340, y: 560, w: 340, h: 340, type: 'normal' },
+        { x: 1360, y: 380, w: 180, h: 28, type: 'high_friction' },
+        { x: 1730, y: 480, w: 280, h: 30, type: 'zero_friction' },
+        { x: 2060, y: 420, w: 490, h: 480, type: 'normal' },
+        { x: 1620, y: 0, w: 40, h: 400, type: 'normal' },
+        { x: 2160, y: 0, w: 40, h: 260, type: 'normal' }
+      ],
+      embers: [
+        { x: 220, y: 650, value: 25 },
+        { x: 560, y: 580, value: 25 },
+        { x: 860, y: 500, value: 25 },
+        { x: 1160, y: 430, value: 25 },
+        { x: 1450, y: 330, value: 25 },
+        { x: 1870, y: 430, value: 25 },
+        { x: 2080, y: 370, value: 25 }
+      ],
+      thermopiles: [
+        { id: 'tp3a', x: 1500, y: 496, cost: 50, targetDoor: 'door3a' },
+        { id: 'tp3b', x: 2080, y: 356, cost: 75, targetDoor: 'door3b' }
+      ],
+      doors: [
+        { id: 'door3a', x: 1620, y: 400, w: 40, h: 160 },
+        { id: 'door3b', x: 2160, y: 260, w: 40, h: 160 }
+      ],
+      storms: [
+        { x: 460, y: 400, w: 180, h: 230, forceX: -220, damage: 18, cycle: 3.8, phase: 0 },
+        { x: 1060, y: 250, w: 190, h: 230, forceX: -220, damage: 18, cycle: 3.6, phase: 1.2 },
+        { x: 1760, y: 250, w: 200, h: 230, forceX: 220, damage: 18, cycle: 3.8, phase: 0.7 }
+      ],
+      exit: { x: 2390, y: 330 }
     }
   ];
 }
