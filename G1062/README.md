@@ -25,3 +25,15 @@ Verified from a fresh load (`chartIndex = 0`, `stormActive = false`, `runElapsed
 | Complete winning sequence | Harvest `>= 60` thermal from Rig 1 → move to Door 1 relay `(715, 248)` → move to Exit beacon `(882, 158)` | `60` charge spent **once** (`door.spent = true`), Door 1 opens (`DOORS: 1 / 1`), exit beacon lights teal, overlay shows `"Calm Anchorage Cleared"` with elapsed time frozen and **Next Chart** button. |
 
 No blockers found in Level 1 before proceeding to Level 2.
+
+## L1 + L2 Regression Results
+
+| Check | Result |
+| --- | --- |
+| `node --check G1062/game.js` | PASS (0 syntax errors) |
+| Pointer boundary clamping (`TL`, `BR`, out-of-bounds) | PASS (`0,0`, `960,540`, `0,540`) |
+| L1 → L2 sequence (`stormActive`: `false` → `true`) | PASS |
+| Storm timeout failure condition | PASS (`mode = "lost"`, exact reason shown) |
+| Three consecutive restarts on L2 | PASS (thermal `0`, doors `0`, chart stays `1`) |
+| Single `requestAnimationFrame` loop | PASS (1 boot call + 1 recursive `tick` call) |
+| Live Chrome DevTools console check | UNRUN (`DevToolsActivePort` not found in local Chrome) |
