@@ -210,7 +210,9 @@
   }
 
   function startGame(fromBeginning = false) {
-    if (fromBeginning || mode === "won") {
+    if (mode === "chart_clear") {
+      loadChart(chartIndex + 1);
+    } else if (fromBeginning || mode === "won") {
       loadChart(0);
     } else {
       loadChart(chartIndex);
@@ -434,13 +436,19 @@
     const allOpen = level.doors.every((d) => d.open);
     const exitDist = Math.hypot(px - level.exit.x, py - level.exit.y);
     if (allOpen && exitDist < level.exit.r + 22) {
+      updateHud();
       if (chartIndex + 1 < CHARTS.length) {
-        loadChart(chartIndex + 1);
+        mode = "chart_clear";
+        setOverlay(
+          `${level.name} Cleared`,
+          `Auxiliary doors powered from cooling embers in <strong>${runElapsed.toFixed(1)}s</strong>. Ready for the next sea chart?`,
+          "Next Chart"
+        );
       } else {
         mode = "won";
         setOverlay(
           "Voyage Complete",
-          "All three cartographer sea charts charted, thermopile rigs harvested, and declination storms outrun.",
+          `All three cartographer sea charts cleared in <strong>${runElapsed.toFixed(1)}s</strong>. Press R or Sail Again for a clean reset.`,
           "Sail Again"
         );
       }
@@ -845,6 +853,11 @@
     }
     if (e.code === "KeyE" && !e.repeat) {
       triggerPulseAction(null);
+    }
+    if (e.code === "KeyR" && !e.repeat) {
+      loadChart(chartIndex);
+      mode = "playing";
+      overlay.classList.add("hidden");
     }
     if (e.code === "Enter" && mode !== "playing") {
       startGame(mode === "won");
