@@ -92,6 +92,15 @@ export class Player {
     if (this.pulseTimer > 0) this.pulseTimer = Math.max(0, this.pulseTimer - dt);
   }
 
+  takeDamage(amount, knockbackX = 0, knockbackY = -200) {
+    if (this.invulnTimer > 0) return false;
+    this.health = Math.max(0, this.health - amount);
+    this.invulnTimer = 0.85;
+    this.vx = knockbackX;
+    this.vy = knockbackY;
+    return true;
+  }
+
   get centerX() {
     return this.x + this.w / 2;
   }
