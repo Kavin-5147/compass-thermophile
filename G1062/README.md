@@ -37,3 +37,13 @@ No blockers found in Level 1 before proceeding to Level 2.
 | Three consecutive restarts on L2 | PASS (thermal `0`, doors `0`, chart stays `1`) |
 | Single `requestAnimationFrame` loop | PASS (1 boot call + 1 recursive `tick` call) |
 | Live Chrome DevTools console check | UNRUN (`DevToolsActivePort` not found in local Chrome) |
+
+## Static Release Notes
+
+- **Playable Objective**: Operate azimuth-needle thermopile rigs across cartographer sea charts, harvest heat gradients, power auxiliary door relays from cooling embers, and alternate between **High-Friction** and **Zero-Friction** states before shifting declination storms close on later charts.
+- **Relative Paths**: `index.html` loads `style.css` and `game.js` using relative paths only (no external CDNs or build step required).
+- **Winning Steps**:
+  1. **Level 1 (`Calm Anchorage`)**: Harvest `>= 60` thermal from Rig 1 → reach the Door 1 relay → reach the exit beacon → click **Next Chart**.
+  2. **Level 2 (`Boreal Rhumbline`)**: Toggle **Zero-Friction** (`F` / `Shift`) to glide between rigs ahead of the `warning` → `active` → `recovery` declination storm, power both relays (`80` and `60`), and reach the exit beacon.
+- **AI Assistance & Team Changes**: Built iteratively with Antigravity assistance (canvas layout, scene art, unified keyboard/pointer controls, Level 1/2 rules, hazard phases, HUD, Web Audio cues, and regression checks).
+- **Open Issues**: Live Chrome DevTools console verification remains unrun locally because `DevToolsActivePort` was unavailable.
