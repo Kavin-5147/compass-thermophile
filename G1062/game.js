@@ -756,6 +756,77 @@
     requestAnimationFrame(tick);
   }
 
+  const PULSE_AMOUNT = 15;
+
+  function triggerPulseAction(targetPoint = null) {
+    if (mode !== "playing" || !player || !level) return false;
+    const px = player.x + player.w * 0.5;
+    const py = player.y + player.h * 0.5;
+
+    // 1. Check if harvesting from a thermopile rig
+    let bestRig = null;
+    let bestRigDist = Infinity;
+    for (const rig of level.rigs) {
+      if (rig.charge <= 0) continue;
+      const d = targetPoint
+        ? Math.hypot(targetPoint.x - rig.x, targetPoint.y - (rig.y - 26))
+        : Math.hypot(px - rig.x, py - (rig.y - 26));
+      const limit = targetPoint ? 48 : 88;
+      if (d < limit && d < bestRigDist) {
+        bestRigDist = d;
+        bestRig = rig;
+      }
+    }
+
+    if (bestRig && player.thermal < player.maxThermal) {
+      const delta = Math.min(PULSE_AMOUNT, bestRig.charge, player.maxThermal - player.thermal);
+      bestRig.charge -= delta;
+      player.thermal += delta;
+      firstHarvestDone = true;
+      if (bestRig.charge <= 0.1) {
+        bestRig.charge = 0;
+        bestRig.state = "completed";
+      }
+      for (let i = 0; i < 6; i++) {
+        spawnEmber(bestRig.x, bestRig.y - 26, (px - bestRig.x) * 1.6 + (Math.random() - 0.5) * 40, -60 - Math.random() * 40, "#e06d2c");
+      }
+      updateHud();
+      return true;
+    }
+
+    // 2. Otherwise check if routing cooling embers to an auxiliary door relay (collector)
+    let bestDoor = null;
+    let bestDoorDist = Infinity;
+    for (const door of level.doors) {
+      if (door.open) continue;
+      const d = targetPoint
+        ? Math.hypot(targetPoint.x - door.relayX, targetPoint.y - (door.relayY - 18))
+        : Math.hypot(px - door.relayX, py - (door.relayY - 18));
+      const limit = targetPoint ? 48 : 88;
+      if (d < limit && d < bestDoorDist) {
+        bestDoorDist = d;
+        bestDoor = door;
+      }
+    }
+
+    if (bestDoor && player.thermal > 0) {
+      const transfer = Math.min(PULSE_AMOUNT, player.thermal, bestDoor.required - bestDoor.progress);
+      player.thermal -= transfer;
+      bestDoor.progress += transfer;
+      for (let i = 0; i < 6; i++) {
+        spawnEmber(px, py, (bestDoor.relayX - px) * 1.8 + (Math.random() - 0.5) * 30, (bestDoor.relayY - 18 - py) * 1.8 - 20, "#2a8c98");
+      }
+      if (bestDoor.progress >= bestDoor.required) {
+        bestDoor.open = true;
+        bestDoor.state = "completed";
+      }
+      updateHud();
+      return true;
+    }
+
+    return false;
+  }
+
   // Events
   window.addEventListener("keydown", (e) => {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
@@ -763,6 +834,9 @@
     }
     if ((e.code === "KeyF" || e.code === "ShiftLeft" || e.code === "ShiftRight") && !e.repeat) {
       toggleFriction();
+    }
+    if (e.code === "KeyE" && !e.repeat) {
+      triggerPulseAction(null);
     }
     if (e.code === "Enter" && mode !== "playing") {
       startGame(mode === "won");
@@ -772,6 +846,11 @@
 
   window.addEventListener("keyup", (e) => {
     keys.delete(e.code);
+  });
+
+  window.addEventListener("blur", () => {
+    keys.clear();
+    pointer.active = false;
   });
 
   startBtn.addEventListener("click", () => startGame(mode === "won"));
@@ -797,12 +876,7 @@
     pointer.active = true;
     pointerReadout.textContent = `PTR: ${Math.round(pt.x)}, ${Math.round(pt.y)}`;
     if (mode === "playing") {
-      // Allow clicking near a rig to gently ping it with embers
-      for (const rig of level.rigs) {
-        if (Math.hypot(pt.x - rig.x, pt.y - (rig.y - 26)) < 36 && rig.charge > 0) {
-          spawnEmber(rig.x, rig.y - 26, (player.x - rig.x) * 1.4, -80, "#e0b254");
-        }
-      }
+      triggerPulseAction(pt);
     }
   });
 
