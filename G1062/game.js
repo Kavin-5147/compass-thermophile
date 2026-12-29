@@ -25,8 +25,9 @@
   const CHARTS = [
     {
       numeral: "I / III",
-      name: "Meridian Shoals",
+      name: "Calm Anchorage",
       stormTime: 36,
+      stormActive: false,
       spawn: { x: 80, y: 420 },
       exit: { x: 882, y: 158, r: 22 },
       platforms: [
@@ -51,6 +52,7 @@
       numeral: "II / III",
       name: "Boreal Rhumbline",
       stormTime: 40,
+      stormActive: true,
       spawn: { x: 72, y: 420 },
       exit: { x: 884, y: 120, r: 22 },
       platforms: [
@@ -77,6 +79,7 @@
       numeral: "III / III",
       name: "Declination Spire",
       stormTime: 44,
+      stormActive: true,
       spawn: { x: 480, y: 420 },
       exit: { x: 480, y: 104, r: 22 },
       platforms: [
@@ -114,6 +117,7 @@
   let level = null;
   let embers = [];
   let windLines = [];
+  let firstHarvestDone = false;
   const pointer = { x: W * 0.5, y: H * 0.5, active: false };
 
   function toCanvasCoords(clientX, clientY) {
@@ -139,6 +143,7 @@
       numeral: src.numeral,
       name: src.name,
       stormTime: src.stormTime,
+      stormActive: src.stormActive !== false,
       spawn: { ...src.spawn },
       exit: { ...src.exit },
       platforms: src.platforms.map((p) => ({ ...p })),
@@ -165,6 +170,7 @@
       coyote: 0,
     };
     embers = [];
+    firstHarvestDone = idx > 0;
     stormTimer = level.stormTime;
     frictionMode = "high";
     syncFrictionUI();
@@ -217,7 +223,7 @@
     hudThermalBar.style.width = `${pct}%`;
     const openCount = level.doors.filter((d) => d.open).length;
     hudDoors.textContent = `${openCount} / ${level.doors.length}`;
-    hudStorm.textContent = `${Math.max(0, Math.ceil(stormTimer))}s`;
+    hudStorm.textContent = level.stormActive ? `${Math.max(0, Math.ceil(stormTimer))}s` : "CALM";
   }
 
   function rectOverlap(a, b) {
@@ -325,6 +331,7 @@
         const delta = Math.min(rate * dt, rig.charge, player.maxThermal - player.thermal);
         rig.charge -= delta;
         player.thermal += delta;
+        if (delta > 0) firstHarvestDone = true;
         if (Math.random() < 0.45) {
           spawnEmber(
             rig.x + (Math.random() - 0.5) * 16,
@@ -368,33 +375,35 @@
       if (e.life <= 0) embers.splice(i, 1);
     }
 
-    // Shifting declination storm
-    stormTimer -= dt;
-    level.storm.x += level.storm.dir * level.storm.speed * dt;
-    if (level.storm.dir > 0 && level.storm.x > W - 160) {
-      level.storm.x = W - 160;
-      level.storm.dir = -1;
-    } else if (level.storm.dir < 0 && level.storm.x < 160) {
-      level.storm.x = 160;
-      level.storm.dir = 1;
-    }
+    // Shifting declination storm (inactive on the guided starter stage)
+    if (level.stormActive) {
+      stormTimer -= dt;
+      level.storm.x += level.storm.dir * level.storm.speed * dt;
+      if (level.storm.dir > 0 && level.storm.x > W - 160) {
+        level.storm.x = W - 160;
+        level.storm.dir = -1;
+      } else if (level.storm.dir < 0 && level.storm.x < 160) {
+        level.storm.x = 160;
+        level.storm.dir = 1;
+      }
 
-    // Check storm hazard band
-    const stormHalf = 28;
-    if (Math.abs(px - level.storm.x) < stormHalf) {
-      player.vx += level.storm.dir * 420 * dt;
-      player.thermal = Math.max(0, player.thermal - 16 * dt);
-    }
+      // Check storm hazard band
+      const stormHalf = 28;
+      if (Math.abs(px - level.storm.x) < stormHalf) {
+        player.vx += level.storm.dir * 420 * dt;
+        player.thermal = Math.max(0, player.thermal - 16 * dt);
+      }
 
-    if (stormTimer <= 0) {
-      mode = "lost";
-      setOverlay(
-        "Declination Storm Sealed the Route",
-        `The storm front closed across <strong>${level.name}</strong>. Toggle friction states to cross faster and power the auxiliary relays in time.`,
-        "Retry Chart"
-      );
-      updateHud();
-      return;
+      if (stormTimer <= 0) {
+        mode = "lost";
+        setOverlay(
+          "Declination Storm Sealed the Route",
+          `The storm front closed across <strong>${level.name}</strong>. Toggle friction states to cross faster and power the auxiliary relays in time.`,
+          "Retry Chart"
+        );
+        updateHud();
+        return;
+      }
     }
 
     // Check exit beacon
@@ -655,6 +664,31 @@
     ctx.restore();
   }
 
+  function drawFirstHint() {
+    if (chartIndex !== 0 || mode !== "playing") return;
+    if (!firstHarvestDone && level.rigs.length > 0) {
+      const rig = level.rigs[0];
+      const bx = rig.x;
+      const by = rig.y - 68 + Math.sin(elapsed * 3.2) * 3;
+      ctx.save();
+      ctx.font = "bold 12px Georgia, serif";
+      const label = "Harvest heat here";
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = "rgba(43, 33, 24, 0.9)";
+      ctx.strokeStyle = "#e0b254";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(bx - tw * 0.5 - 10, by - 14, tw + 20, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f6eed9";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, bx, by - 2);
+      ctx.restore();
+    }
+  }
+
   function render() {
     drawBackground();
     drawPlatforms();
@@ -663,7 +697,8 @@
     drawExit();
     drawPlayer();
     drawEmbers();
-    drawStorm();
+    if (level.stormActive) drawStorm();
+    drawFirstHint();
     drawPointerReticle();
   }
 
