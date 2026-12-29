@@ -10,6 +10,7 @@ import { AuxiliaryDoor } from './entities/door.js';
 import { DeclinationStorm } from './entities/storm.js';
 import { ExitPortal } from './entities/exit.js';
 import { ParticleSystem } from './particles.js';
+import { SoundFX } from './audio.js';
 
 // Core game controller orchestrating levels, entities, states, and rendering
 export class Game {
@@ -22,6 +23,7 @@ export class Game {
     this.input = new InputHandler(canvas);
     this.camera = new Camera(this.width, this.height);
     this.particles = new ParticleSystem();
+    this.sfx = new SoundFX();
     this.levels = createLevels();
 
     this.levelIndex = 0;
@@ -176,6 +178,7 @@ export class Game {
         ember.collected = true;
         this.player.heat = Math.min(this.player.maxHeat, this.player.heat + ember.value);
         this.score += 100;
+        this.sfx.collectEmber();
         this.particles.emit(ember.x, ember.y, 14, '#ff9d52', 160, 0.55);
       }
     }
@@ -189,6 +192,7 @@ export class Game {
       if (!tp.activated && tp.isNearPlayer(this.player) && this.input.interactPressed) {
         if (tp.tryActivate(this.player)) {
           this.score += 250;
+          this.sfx.activateThermopile();
           this.particles.emit(tp.centerX, tp.centerY - 10, 22, '#ffd28a', 200, 0.7);
           const door = this.doors.find((d) => d.id === tp.targetDoor);
           if (door) door.activate();
@@ -205,6 +209,7 @@ export class Game {
       if (storm.applyToPlayer(this.player, dt)) {
         const hit = this.player.takeDamage(storm.damage, Math.sign(storm.forceX) * 180, -180);
         if (hit) {
+          this.sfx.stormHit();
           this.particles.emit(this.player.centerX, this.player.centerY, 10, '#8ad5f0', 140, 0.45);
           if (this.player.health <= 0) {
             this.setState('lose');
@@ -218,6 +223,7 @@ export class Game {
     // Check exit portal
     if (this.exit.intersectsPlayer(this.player)) {
       this.score += 500 + Math.floor(this.player.health * 2);
+      this.sfx.levelComplete();
       if (this.levelIndex + 1 < this.levels.length) {
         this.setState('level_complete');
       } else {
