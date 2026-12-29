@@ -107,4 +107,50 @@ export class Renderer {
       ctx.fill();
     }
   }
+
+  drawPlatform(ctx, p, time = 0) {
+    ctx.save();
+    if (p.type === 'high_friction') {
+      // High-friction ribbed brass grating
+      ctx.fillStyle = '#5c411d';
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = '#c99a49';
+      ctx.fillRect(p.x, p.y, p.w, 6);
+      ctx.strokeStyle = '#3a2710';
+      ctx.lineWidth = 2;
+      for (let x = p.x + 8; x < p.x + p.w - 4; x += 14) {
+        ctx.beginPath();
+        ctx.moveTo(x, p.y + 6);
+        ctx.lineTo(x, p.y + p.h - 4);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#e0b868';
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
+    } else if (p.type === 'zero_friction') {
+      // Zero-friction glazed ice-chart glass
+      const grad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+      grad.addColorStop(0, '#9ae1f5');
+      grad.addColorStop(0.35, '#4da3c4');
+      grad.addColorStop(1, '#265870');
+      ctx.fillStyle = grad;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
+      // Shimmer streak
+      const glintX = p.x + ((time * 40 + p.x) % Math.max(40, p.w));
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+      ctx.fillRect(Math.min(p.x + p.w - 18, glintX), p.y + 2, 16, 4);
+    } else {
+      // Standard weathered parchment stone deck
+      ctx.fillStyle = '#2d4657';
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = '#8b7355';
+      ctx.fillRect(p.x, p.y, p.w, 6);
+      ctx.strokeStyle = '#c99a49';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
+    }
+    ctx.restore();
+  }
 }
