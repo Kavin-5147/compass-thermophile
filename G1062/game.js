@@ -29,6 +29,7 @@
       name: "Calm Anchorage",
       stormTime: 36,
       stormActive: false,
+      constraints: null,
       spawn: { x: 80, y: 420 },
       exit: { x: 882, y: 158, r: 22 },
       platforms: [
@@ -54,6 +55,7 @@
       name: "Boreal Rhumbline",
       stormTime: 40,
       stormActive: true,
+      constraints: { stormDrainRate: 18, emberCoolRate: 2.2 },
       spawn: { x: 72, y: 420 },
       exit: { x: 884, y: 120, r: 22 },
       platforms: [
@@ -81,6 +83,7 @@
       name: "Declination Spire",
       stormTime: 44,
       stormActive: true,
+      constraints: { stormDrainRate: 22, emberCoolRate: 2.6 },
       spawn: { x: 480, y: 420 },
       exit: { x: 480, y: 104, r: 22 },
       platforms: [
@@ -146,6 +149,7 @@
       name: src.name,
       stormTime: src.stormTime,
       stormActive: src.stormActive !== false,
+      constraints: src.constraints ? { ...src.constraints } : null,
       spawn: { ...src.spawn },
       exit: { ...src.exit },
       platforms: src.platforms.map((p) => ({ ...p })),
@@ -401,6 +405,11 @@
       if (e.life <= 0) embers.splice(i, 1);
     }
 
+    // Separate Level 2+ constraint: carried embers cool slowly if lingering in high-friction
+    if (level.constraints && player.thermal > 0 && Math.abs(player.vx) < 20) {
+      player.thermal = Math.max(0, player.thermal - level.constraints.emberCoolRate * dt);
+    }
+
     // Shifting declination storm (inactive on the guided starter stage)
     if (level.stormActive) {
       stormTimer -= dt;
@@ -417,7 +426,8 @@
       const stormHalf = 28;
       if (Math.abs(px - level.storm.x) < stormHalf) {
         player.vx += level.storm.dir * 420 * dt;
-        player.thermal = Math.max(0, player.thermal - 16 * dt);
+        const drain = level.constraints ? level.constraints.stormDrainRate : 16;
+        player.thermal = Math.max(0, player.thermal - drain * dt);
       }
 
       if (stormTimer <= 0) {
