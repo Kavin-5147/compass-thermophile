@@ -7,6 +7,7 @@
   const overlayDesc = document.getElementById("overlayDesc");
   const startBtn = document.getElementById("startBtn");
   const retryBtn = document.getElementById("retryBtn");
+  const muteBtn = document.getElementById("muteBtn");
   const frictionBtn = document.getElementById("frictionBtn");
   const pointerReadout = document.getElementById("pointerReadout");
 
@@ -134,6 +135,52 @@
   const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const pointer = { x: W * 0.5, y: H * 0.5, active: false };
 
+  let audioCtx = null;
+  let muted = false;
+
+  function unlockAudio() {
+    if (audioCtx) {
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+
+  function playCue(type) {
+    if (muted || !audioCtx || audioCtx.state !== "running") return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    if (type === "valid") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(780, now + 0.09);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } else if (type === "warning") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(210, now);
+      osc.frequency.linearRampToValueAtTime(175, now + 0.14);
+      gain.gain.setValueAtTime(0.05, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } else if (type === "complete") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.09);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    }
+  }
+
   function toCanvasCoords(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return { x: 0, y: 0 };
@@ -212,7 +259,9 @@
 
   function toggleFriction() {
     if (mode !== "playing") return;
+    unlockAudio();
     frictionMode = frictionMode === "high" ? "zero" : "high";
+    playCue("valid");
     syncFrictionUI();
   }
 
@@ -403,6 +452,7 @@
         door.spent = true;
         door.open = true;
         door.state = "completed";
+        playCue("complete");
         for (let i = 0; i < 12; i++) {
           const ang = (i / 12) * Math.PI * 2;
           spawnEmber(door.relayX, door.relayY - 18, Math.cos(ang) * 90, Math.sin(ang) * 90, "#e0b254");
@@ -439,6 +489,7 @@
         } else {
           level.storm.phase = "warning";
           level.storm.phaseTimer = level.constraints?.stormWarning ?? 2.0;
+          playCue("warning");
         }
       }
 
@@ -868,10 +919,12 @@
     }
 
     if (bestRig && player.thermal < player.maxThermal) {
+      unlockAudio();
       const delta = Math.min(PULSE_AMOUNT, bestRig.charge, player.maxThermal - player.thermal);
       bestRig.charge -= delta;
       player.thermal += delta;
       firstHarvestDone = true;
+      playCue("valid");
       if (bestRig.charge <= 0.1) {
         bestRig.charge = 0;
         bestRig.state = "completed";
@@ -949,8 +1002,13 @@
     pointer.active = false;
   });
 
-  startBtn.addEventListener("click", () => startGame(mode === "won"));
-  retryBtn.addEventListener("click", () => startGame(false));
+  startBtn.addEventListener("click", () => { unlockAudio(); startGame(mode === "won"); });
+  retryBtn.addEventListener("click", () => { unlockAudio(); startGame(false); });
+  muteBtn.addEventListener("click", () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+    muteBtn.setAttribute("aria-pressed", String(muted));
+  });
   frictionBtn.addEventListener("click", toggleFriction);
 
   canvas.addEventListener("pointermove", (e) => {
