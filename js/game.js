@@ -1,3 +1,5 @@
+import { Renderer } from './renderer.js';
+
 // Core game loop controller with delta clamping
 export class Game {
   constructor(canvas) {
@@ -5,6 +7,7 @@ export class Game {
     this.ctx = canvas.getContext('2d');
     this.width = canvas.width;
     this.height = canvas.height;
+    this.renderer = new Renderer(this.width, this.height);
     this.running = false;
     this.lastTime = 0;
     this.elapsed = 0;
@@ -48,11 +51,6 @@ export class Game {
 
   render() {
     const ctx = this.ctx;
-    ctx.fillStyle = '#0b2233';
-    ctx.fillRect(0, 0, this.width, this.height);
-    ctx.fillStyle = '#e8d8b7';
-    ctx.font = 'bold 42px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Compass Thermopile', this.width / 2, this.height / 2);
+    this.renderer.drawBackground(ctx, this.elapsed, 0, 0);
   }
 }
