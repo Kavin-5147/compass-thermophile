@@ -147,8 +147,8 @@
       spawn: { ...src.spawn },
       exit: { ...src.exit },
       platforms: src.platforms.map((p) => ({ ...p })),
-      rigs: src.rigs.map((r) => ({ ...r })),
-      doors: src.doors.map((d) => ({ ...d })),
+      rigs: src.rigs.map((r) => ({ ...r, state: "idle" })),
+      doors: src.doors.map((d) => ({ ...d, state: "idle" })),
       storm: { ...src.storm, baseSpeed: src.storm.speed },
     };
   }
@@ -326,6 +326,16 @@
     for (const rig of level.rigs) {
       rig.needle += dt * (0.9 + (rig.charge / 100) * 1.4);
       const dist = Math.hypot(px - rig.x, py - (rig.y - 26));
+      const ptrHover = pointer.active && Math.hypot(pointer.x - rig.x, pointer.y - (rig.y - 26)) < 36;
+      if (rig.charge <= 0.1) {
+        rig.charge = 0;
+        rig.state = "completed";
+      } else if (dist < 64 || ptrHover) {
+        rig.state = "selected";
+      } else {
+        rig.state = "idle";
+      }
+
       if (dist < 64 && rig.charge > 0 && player.thermal < player.maxThermal) {
         const rate = boostHarvest ? 68 : 42;
         const delta = Math.min(rate * dt, rig.charge, player.maxThermal - player.thermal);
@@ -346,8 +356,13 @@
 
     // Power auxiliary door relays from cooling embers
     for (const door of level.doors) {
-      if (door.open) continue;
+      if (door.open) {
+        door.state = "completed";
+        continue;
+      }
       const dist = Math.hypot(px - door.relayX, py - (door.relayY - 18));
+      const ptrHover = pointer.active && Math.hypot(pointer.x - door.relayX, pointer.y - (door.relayY - 18)) < 36;
+      door.state = (dist < 56 || ptrHover) ? "selected" : "idle";
       if (dist < 56 && player.thermal > 0) {
         const transfer = Math.min(54 * dt, player.thermal, door.required - door.progress);
         player.thermal -= transfer;
@@ -357,6 +372,7 @@
         }
         if (door.progress >= door.required) {
           door.open = true;
+          door.state = "completed";
           for (let i = 0; i < 12; i++) {
             const ang = (i / 12) * Math.PI * 2;
             spawnEmber(door.relayX, door.relayY - 18, Math.cos(ang) * 90, Math.sin(ang) * 90, "#e0b254");
@@ -498,14 +514,26 @@
       const ry = rig.y;
 
       // Brass pedestal
-      ctx.fillStyle = "#5c4223";
+      ctx.fillStyle = rig.state === "completed" ? "#435356" : "#5c4223";
       ctx.fillRect(rx - 10, ry - 12, 20, 12);
 
       // Azimuth dial
       ctx.save();
       ctx.translate(rx, ry - 26);
-      ctx.fillStyle = rig.charge > 5 ? "#f5e3b8" : "#c8bea8";
-      ctx.strokeStyle = "#4d3418";
+
+      // Selected halo
+      if (rig.state === "selected") {
+        ctx.strokeStyle = "#f2c14e";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 27 + Math.sin(elapsed * 7) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle =
+        rig.state === "completed" ? "#b7cfc9" : rig.state === "selected" ? "#fff1cc" : "#f5e3b8";
+      ctx.strokeStyle =
+        rig.state === "completed" ? "#246a73" : rig.state === "selected" ? "#c84b28" : "#4d3418";
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(0, 0, 18, 0, Math.PI * 2);
@@ -515,36 +543,52 @@
       // Heat gradient glow ring
       if (rig.charge > 0) {
         const frac = rig.charge / 100;
-        ctx.strokeStyle = "#d95626";
+        ctx.strokeStyle = rig.state === "selected" ? "#ff6b35" : "#d95626";
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.arc(0, 0, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
         ctx.stroke();
+      } else {
+        // Completed seal checkmark
+        ctx.strokeStyle = "#246a73";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-6, 1);
+        ctx.lineTo(-1, 6);
+        ctx.lineTo(7, -5);
+        ctx.stroke();
       }
 
-      // Rotating azimuth needle
-      ctx.rotate(rig.needle);
-      ctx.beginPath();
-      ctx.moveTo(0, -13);
-      ctx.lineTo(4, 0);
-      ctx.lineTo(0, 13);
-      ctx.lineTo(-4, 0);
-      ctx.closePath();
-      ctx.fillStyle = rig.charge > 0 ? "#c84b28" : "#6c6256";
-      ctx.fill();
+      // Rotating azimuth needle (hidden once completed for clean silhouette)
+      if (rig.charge > 0) {
+        ctx.rotate(rig.needle);
+        ctx.beginPath();
+        ctx.moveTo(0, -13);
+        ctx.lineTo(4, 0);
+        ctx.lineTo(0, 13);
+        ctx.lineTo(-4, 0);
+        ctx.closePath();
+        ctx.fillStyle = rig.state === "selected" ? "#ff4e1f" : "#c84b28";
+        ctx.fill();
+      }
       ctx.restore();
     }
   }
 
   function drawDoorsAndRelays() {
     for (const door of level.doors) {
-      // Relay socket
+      // Relay socket (idle / selected / completed)
       const pct = Math.min(1, door.progress / door.required);
-      ctx.fillStyle = "#2b2118";
+      if (door.state === "selected") {
+        ctx.strokeStyle = "#f2c14e";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(door.relayX - 15, door.relayY - 32, 30, 34);
+      }
+      ctx.fillStyle = door.state === "completed" ? "#1d4a46" : "#2b2118";
       ctx.fillRect(door.relayX - 11, door.relayY - 28, 22, 28);
-      ctx.fillStyle = door.open ? "#4fd1b5" : "#246a73";
+      ctx.fillStyle = door.state === "completed" ? "#4fd1b5" : door.state === "selected" ? "#6ec4cf" : "#246a73";
       ctx.fillRect(door.relayX - 7, door.relayY - 24 + (1 - pct) * 20, 14, pct * 20);
-      ctx.strokeStyle = "#e0b254";
+      ctx.strokeStyle = door.state === "selected" ? "#ffdb70" : "#e0b254";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(door.relayX - 11, door.relayY - 28, 22, 28);
 
