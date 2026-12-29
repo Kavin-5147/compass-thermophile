@@ -173,6 +173,14 @@ export class Player {
     // Aimed brass compass needle
     ctx.save();
     ctx.translate(cx, cy + 2 + bob);
+    if (this.pulseTimer > 0) {
+      const p = 1 - this.pulseTimer / 0.25;
+      ctx.strokeStyle = `rgba(255, 194, 102, ${1 - p})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 18 + p * 66, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.rotate(this.aimAngle);
     ctx.strokeStyle = '#ff9d52';
     ctx.lineWidth = 2.5;

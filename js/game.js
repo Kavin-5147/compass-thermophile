@@ -181,6 +181,9 @@ export class Game {
     }
 
     // Update thermopiles and doors
+    if (this.input.interactPressed) {
+      this.player.pulseTimer = 0.25;
+    }
     for (const tp of this.thermopiles) {
       tp.update(dt, this.elapsed);
       if (!tp.activated && tp.isNearPlayer(this.player) && this.input.interactPressed) {
