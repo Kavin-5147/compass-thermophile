@@ -246,3 +246,22 @@ html, body {
   filter: brightness(1.12);
   transform: translateY(-1px);
 }
+
+@media (max-width: 760px) {
+  .hud {
+    padding: 8px 10px;
+  }
+  .bar-track {
+    width: 96px;
+    height: 10px;
+  }
+  .level-title {
+    font-size: 12px;
+  }
+  .score-num {
+    font-size: 15px;
+  }
+  .modal-card h1 {
+    font-size: 26px;
+  }
+}
