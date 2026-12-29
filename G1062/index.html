@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1062 — Azimuth Thermopile</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="chart-shell">
+    <header class="hud-bar">
+      <div class="hud-group">
+        <span class="hud-label">CHART</span>
+        <span id="hudChart" class="hud-value">I / III</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">THERMAL</span>
+        <div class="meter">
+          <div id="hudThermalBar" class="meter-fill"></div>
+        </div>
+        <span id="hudThermal" class="hud-value">0%</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">SURFACE</span>
+        <button id="frictionBtn" class="pill-btn high" type="button">HIGH-FRICTION</button>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">DOORS</span>
+        <span id="hudDoors" class="hud-value">0 / 1</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">STORM</span>
+        <span id="hudStorm" class="hud-value">32s</span>
+      </div>
+    </header>
+
+    <div class="canvas-frame">
+      <canvas id="gameCanvas" width="960" height="540" aria-label="G1062 Azimuth Thermopile game canvas"></canvas>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <p class="kicker">FOLIO G1062 • NAUTICAL THERMOGRAPH</p>
+          <h1 id="overlayTitle">Azimuth Thermopile</h1>
+          <p id="overlayDesc" class="overlay-desc">
+            Operate brass azimuth-needle thermopile rigs across sea charts.
+            Harvest heat gradients, power auxiliary doors with cooling embers,
+            and toggle <strong>High-Friction</strong> / <strong>Zero-Friction</strong>
+            states before the shifting declination storm seals the route.
+          </p>
+          <div class="controls-grid">
+            <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</span>
+            <span><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd> Jump</span>
+            <span><kbd>F</kbd> / <kbd>Shift</kbd> Friction State</span>
+            <span><kbd>E</kbd> Boost Harvest</span>
+          </div>
+          <button id="startBtn" class="primary-btn" type="button">Start Voyage</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="hint-bar">
+      <div class="hint-copy">
+        <span>Stand near <strong>thermopile rigs</strong> to harvest heat gradients &rarr; power <strong>auxiliary door relays</strong>.</span>
+        <span id="pointerReadout" class="pointer-readout">PTR: —, —</span>
+      </div>
+      <button id="retryBtn" class="pill-btn retry" type="button">Retry Chart</button>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
