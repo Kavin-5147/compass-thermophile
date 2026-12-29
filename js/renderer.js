@@ -153,4 +153,19 @@ export class Renderer {
     }
     ctx.restore();
   }
+
+  drawVignette(ctx) {
+    const grad = ctx.createRadialGradient(
+      this.width / 2,
+      this.height / 2,
+      this.height * 0.38,
+      this.width / 2,
+      this.height / 2,
+      this.width * 0.72
+    );
+    grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    grad.addColorStop(1, 'rgba(4, 12, 20, 0.42)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, this.width, this.height);
+  }
 }

@@ -259,5 +259,6 @@ export class Game {
     this.particles.draw(ctx);
 
     ctx.restore();
+    this.renderer.drawVignette(ctx);
   }
 }
